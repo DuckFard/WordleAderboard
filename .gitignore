@@ -1,4 +1,5 @@
 .env
 wordle.db
+wordle.corrupt.*.db
 __pycache__/
 *.pyc

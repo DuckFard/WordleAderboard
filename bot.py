@@ -49,10 +49,14 @@ async def on_ready():
 
 @client.event
 async def on_message(message):
-    if message.author == client.user:
+    if message.author == client.user or message.author.bot:
         return
 
     content = message.content.strip()
+
+    if content.lower().startswith('!ping'):
+        await message.channel.send('pong')
+        return
 
     if content.lower().startswith('!leaderboard'):
         rows = database.get_leaderboard(limit=10)
@@ -73,9 +77,15 @@ async def on_message(message):
     # Check if the message is a Wordle score
     result = parse_wordle_score(content)
     if result:
-        await message.add_reaction("✅")
-        
         database.update_score(message.author.id, message.author.display_name, result)
+
+        try:
+            await message.add_reaction("✅")
+        except discord.Forbidden:
+            # Bot can still log scores even if it cannot add reactions.
+            print('Missing permission to add reactions in this channel.')
+        except discord.HTTPException as exc:
+            print(f'Failed to add reaction: {exc}')
         
         user = message.author.display_name
         if result['is_win']:
